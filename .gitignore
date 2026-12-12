@@ -1,0 +1,29 @@
+# Build outputs & generated headers
+build/
+*.o
+*.so
+*.cubin
+*.fatbin
+kokoro-cli
+
+# Packed model weights, voices, and audio outputs
+*.bin
+*.pth
+*.pt
+*.onnx
+*.wav
+*.pcm
+*.mp3
+*.ogg
+*.flac
+
+# Local Hugging Face staging directory
+hf-staging/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
