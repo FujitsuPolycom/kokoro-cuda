@@ -8,7 +8,7 @@ Zero `cuDNN`, `cuBLAS`, `cuFFT`, `TensorRT`, `onnxruntime-gpu` or `libcudart`.
 
 ## Why
 
-Running Kokoro-82M via `onnxruntime-gpu` or `PyTorch` pulls in `1.3–3.5 GiB` of `cuDNN`/`cuBLAS`/runtime overhead before generating a single word. `kokoro-cuda` cuts the entire runtime to **`~227 MiB` GPU RAM** (`156.1 MiB` weights + `70.7 MiB` static scratchpad) and **`10.4×` RTFx** on an 8 GiB Jetson Orin Nano—small enough to co-reside alongside other LLMs in ~`6.2 GiB`, for example.
+Running Kokoro-82M via `onnxruntime-gpu` or `PyTorch` pulls in `1.3–3.5 GiB` of `cuDNN`/`cuBLAS`/runtime overhead before generating a single word. `kokoro-cuda` cuts the entire runtime to **`~227 MiB` GPU RAM** (`156.1 MiB` weights + `70.7 MiB` static scratchpad) and **`10.4×` RTFx** on an 8 GiB Jetson Orin Nano—small enough to co-reside alongside other LLMs in memory constrained devices.
 
 | Runtime | GPU Dependencies | Warm GPU / Lib Overhead | 8 GiB Orin Nano Co-Resident w/ 6 GiB LLM |
 | --- | --- | --- | --- |
