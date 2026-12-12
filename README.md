@@ -1,6 +1,6 @@
 # kokoro-cuda
 
-**`266 KiB` pure-CUDA inference engine for [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M).**
+**Pure-CUDA inference engine for [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (`266 KiB` single-arch `sm_87` / `1.04 MiB` multi-arch `sm_80`–`sm_120`).**
 
 Zero `cuDNN`, `cuBLAS`, `cuFFT`, `TensorRT`, `onnxruntime-gpu` or `libcudart`.
 
@@ -19,10 +19,11 @@ Running Kokoro-82M via `onnxruntime-gpu` or `PyTorch` pulls in `1.3–3.5 GiB` o
 
 ## Verified Results (`Jetson Orin Nano 8 GiB`, `sm_87`)
 
-- **Binary:** `266.4 KiB` `libkokoro_cuda.so` + `76.8 KiB` zero-Python `kokoro-cli` (`readelf -d` `NEEDED`: `libstdc++`, `libm`, `libgcc_s`, `libc` only).
-- **Memory:** `156.1 MiB` FP16/FP32 weights + `70.7 MiB` static scratchpad + `13.5 MiB` `mmap` 54-voice table (`0` dynamic GPU allocs per utterance).
+- **Binary:** `266.4 KiB` `libkokoro_cuda.so` (`readelf -d` `NEEDED`: `libstdc++`, `libm`, `libgcc_s`, `libc` only) + `76.8 KiB` zero-Python `kokoro-cli` (adds only `libkokoro_cuda.so`).
+- **Memory:** `156.1 MiB` FP16/FP32 weights + `70.7 MiB` static scratchpad + `13.45 MiB` `mmap` 54-voice table (`0` dynamic GPU allocs per utterance).
 - **Speed:** `383.7 ms` median for `4.00 s` of 24 kHz audio (**`10.4×` RTFx**; `11.1×` deterministic).
 - **Accuracy:** **`0.9999+`** layer parity and **`0.9922`** waveform correlation vs. PyTorch FP32 golden.
+- **Platform Scope:** Linux (`dlopen` / `mmap`). `aarch64 sm_87` is verified live on Jetson Orin Nano silicon; `x86_64` multi-arch (`sm_80`–`sm_120` + PTX, `1.04 MiB` `.so` + `46.6 KiB` CLI) is compile- and binary-verified (`cuobjdump` / `readelf -d`) and not yet benchmarked on desktop GPUs.
 
 <details>
 <summary>Layer-by-layer parity &amp; <code>/proc/pid/maps</code> audit</summary>
@@ -47,23 +48,24 @@ Live `/proc/<pid>/maps` GPU entries (zero `libcudnn`, `libcublas`, `libcufft`, `
 
 ## Quickstart
 
-### 1. Build (`sm_80`–`sm_120`)
+### 1. Build (`Linux`, `sm_80`–`sm_120`)
 Requires `nvcc` (SM80+), `g++` (C++17), and `python3` (build-time cubin embedding only):
 
 ```bash
-make                                         # Multi-arch fatbin (sm_80..sm_120 + PTX)
+make                                         # Multi-arch fatbin (sm_80..sm_120 + PTX, CUDA 12.8+)
+make ARCHS="80 86 89 90"                     # Custom multi-arch set (for CUDA < 12.8)
 make ARCH=sm_87                              # Single-arch Jetson Orin (~266 KiB .so)
 make ARCH=sm_87 CXX=aarch64-linux-gnu-g++    # Cross-compile for Jetson Orin on x86_64
 ```
 
 ### 2. Pack Weights from `hexgrad/Kokoro-82M`
-Download `kokoro-v1_0.pth`, `config.json`, and `voices/*.pt` from [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), then pack offline on CPU:
+Download `kokoro-v1_0.pth`, `config.json`, and `voices/*.pt` from [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), then pack once offline on CPU (requires `torch` and `numpy`):
 
 ```bash
 python3 python/pack_kokoro.py --model-dir ./Kokoro-82M --out-dir ./weights
 ```
 
-Produces `kokoro_fp16.bin` (`156.1 MiB`), `voices_fp16.bin` (`13.5 MiB`, 54 voices), and `tokens.txt`.
+Produces `kokoro_fp16.bin` (`156.1 MiB`), `voices_fp16.bin` (`13.45 MiB`, 54 voices), and `tokens.txt`.
 
 ### 3. Run (CLI, Python, or OpenAI Server)
 
@@ -72,7 +74,8 @@ Produces `kokoro_fp16.bin` (`156.1 MiB`), `voices_fp16.bin` (`13.5 MiB`, 54 voic
 ./build/kokoro-cli --weights weights/kokoro_fp16.bin --voices weights/voices_fp16.bin \
   --tokens weights/tokens.txt --voice af_heart --out hello.wav "Hello from kokoro-cuda."
 
-# Standalone stdlib OpenAI-compatible HTTP server (/v1/audio/speech, /v1/audio/voices)
+# OpenAI-compatible HTTP server (/v1/audio/speech, /v1/audio/voices)
+# Python wrapper/server requires numpy (zero web-framework deps; optional PyAV for mp3/opus/flac/aac)
 python3 python/openai_tts_server.py --weights weights/kokoro_fp16.bin \
   --voices weights/voices_fp16.bin --tokens weights/tokens.txt --port 8080
 ```
