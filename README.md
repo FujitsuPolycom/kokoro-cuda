@@ -2,7 +2,7 @@
 
 **`266 KiB` pure-CUDA inference engine for [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M).**
 
-Zero `cuDNN`. Zero `cuBLAS`. Zero `cuFFT`. Zero `TensorRT`. Zero `onnxruntime-gpu`. Zero `libcudart`.
+Zero `cuDNN`, `cuBLAS`, `cuFFT`, `TensorRT`, `onnxruntime-gpu` or `libcudart`.
 
 `libkokoro_cuda.so` opens only the NVIDIA driver (`dlopen("libcuda.so.1")`) and runs the full Kokoro-82M pipeline (12-layer ALBERT, BiLSTM prosody predictor, AdaIN decoder, harmonic source, 20-pt STFT/iSTFT, Snake1d vocoder) with custom SM80+ WMMA Tensor-Core kernels inside a single static GPU scratchpad.
 
